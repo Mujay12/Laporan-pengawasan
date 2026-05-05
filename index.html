@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Pengawasan</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body { background:#f4f6f9; }
+
+.sidebar {
+  width:230px;
+  height:100vh;
+  position:fixed;
+  background:#fff;
+  border-right:1px solid #ddd;
+  padding:15px;
+}
+
+.sidebar h6 { color:#888; margin-top:20px; }
+
+.sidebar a {
+  display:block;
+  padding:10px;
+  border-radius:6px;
+  text-decoration:none;
+  color:#333;
+}
+
+.sidebar a.active {
+  background:#0d6efd;
+  color:white;
+}
+
+.header {
+  margin-left:230px;
+  background:#0b3d6b;
+  color:white;
+  padding:15px;
+}
+
+.content {
+  margin-left:230px;
+  padding:20px;
+}
+
+.table input, .table textarea {
+  width:100%;
+  border:1px solid #ddd;
+  border-radius:5px;
+  padding:5px;
+  font-size:12px;
+}
+
+.radio-circle {
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:2px solid #ccc;
+  display:inline-block;
+  cursor:pointer;
+}
+
+.green { border-color:green; }
+.orange { border-color:orange; }
+.red { border-color:red; }
+
+.selected.green { background:green; }
+.selected.orange { background:orange; }
+.selected.red { background:red; }
+
+.table th {
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <a class="active">Dashboard</a>
+
+  <h6>DATA</h6>
+  <a>Input Data Pengawasan</a>
+  <a>Data Laporan</a>
+  <a>Rekap Data</a>
+  <a>Export Excel / PDF</a>
+
+  <h6>MASTER</h6>
+  <a>UPT / Kantor Wilayah</a>
+
+  <h6>PENGATURAN</h6>
+  <a>Pengaturan Akun</a>
+  <a>Tentang Sistem</a>
+</div>
+
+<!-- HEADER -->
+<div class="header d-flex justify-content-between">
+  <div>
+    <b>KEMENTERIAN IMIGRASI DAN PEMASYARAKATAN</b><br>
+    <small>Kantor Wilayah Bali</small>
+  </div>
+  <div>
+    Tanggal: <span id="tanggal"></span> | Admin
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+<h5>LAPORAN PENGAWASAN ALAT KOMUNIKASI 2026</h5>
+
+<div class="card p-3 mb-3">
+<div class="row">
+  <div class="col">
+    <select class="form-select">
+      <option>KANTOR WILAYAH DITJENPAS BALI</option>
+    </select>
+  </div>
+  <div class="col">
+    <select class="form-select">
+      <option>2026</option>
+    </select>
+  </div>
+  <div class="col">
+    <button class="btn btn-primary">Tampilkan</button>
+  </div>
+</div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-bordered text-center align-middle">
+<thead class="table-primary">
+<tr>
+<th>No</th>
+<th>Nama UPT</th>
+<th>Perusahaan</th>
+<th>Jumlah</th>
+<th>Letak</th>
+<th>Jam</th>
+<th>Pengguna</th>
+<th>Durasi</th>
+<th>Baik</th>
+<th>Kurang</th>
+<th>Rusak</th>
+<th>Data Dukung</th>
+<th>Rekomendasi</th>
+</tr>
+</thead>
+
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<button class="btn btn-success" onclick="addRow()">Tambah Data</button>
+<button class="btn btn-primary" onclick="save()">Simpan Data</button>
+
+</div>
+
+<script>
+
+document.getElementById("tanggal").innerText =
+new Date().toLocaleDateString("id-ID");
+
+let data = JSON.parse(localStorage.getItem("db")) || [];
+
+function render(){
+  let html='';
+  data.forEach((d,i)=>{
+
+    html+=`
+    <tr>
+      <td>${i+1}</td>
+
+      <td><input value="${d.upt}"></td>
+
+      <td><textarea>${d.perusahaan}</textarea></td>
+
+      <td><input type="number" value="${d.jumlah}"></td>
+
+      <td><input value="${d.letak}"></td>
+
+      <td><input value="${d.jam}"></td>
+
+      <td><input type="number" value="${d.pengguna}"></td>
+
+      <td><input value="${d.durasi}"></td>
+
+      <td onclick="selectRadio(${i},'baik')" 
+      class="radio-cell">
+        <div class="radio-circle green ${d.kondisi=='baik'?'selected':''}"></div>
+      </td>
+
+      <td onclick="selectRadio(${i},'kurang')">
+        <div class="radio-circle orange ${d.kondisi=='kurang'?'selected':''}"></div>
+      </td>
+
+      <td onclick="selectRadio(${i},'rusak')">
+        <div class="radio-circle red ${d.kondisi=='rusak'?'selected':''}"></div>
+      </td>
+
+      <td><textarea>${d.data}</textarea></td>
+
+      <td><textarea>${d.rekomendasi}</textarea></td>
+    </tr>
+    `;
+  });
+
+  document.getElementById("tbody").innerHTML = html;
+}
+
+function addRow(){
+  data.push({
+    upt:"",
+    perusahaan:"",
+    jumlah:0,
+    letak:"",
+    jam:"",
+    pengguna:0,
+    durasi:"",
+    kondisi:"baik",
+    data:"",
+    rekomendasi:""
+  });
+  render();
+}
+
+function selectRadio(index, val){
+  data[index].kondisi = val;
+  render();
+}
+
+function save(){
+  let rows = document.querySelectorAll("#tbody tr");
+  data=[];
+
+  rows.forEach(r=>{
+    let input = r.querySelectorAll("input, textarea");
+
+    data.push({
+      upt:input[0].value,
+      perusahaan:input[1].value,
+      jumlah:input[2].value,
+      letak:input[3].value,
+      jam:input[4].value,
+      pengguna:input[5].value,
+      durasi:input[6].value,
+      kondisi:"baik",
+      data:input[7].value,
+      rekomendasi:input[8].value
+    });
+  });
+
+  localStorage.setItem("db", JSON.stringify(data));
+  alert("Data tersimpan");
+}
+
+render();
+
+</script>
+
+</body>
+</html>
